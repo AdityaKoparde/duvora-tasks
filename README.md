@@ -28,25 +28,6 @@ To use Postgres locally, set `DATABASE_URL` before you start the server.
 
 ---
 
-## Deploy on Vercel
-
-The project (`task-mate`) builds from `main`:
-
-1. Push to `main`.
-2. Vercel installs `requirements.txt` and serves `index.html` plus `api/index.py`.
-3. `vercel.json` sends every `/api/*` request to the Flask app.
-4. `DATABASE_URL` must exist for Production and Preview. The Neon integration
-   adds it. Without it, the app falls back to SQLite inside the function, and
-   data does not survive between requests.
-
-Set `SECURE=1` to mark the session cookie as HTTPS-only. The app does this by
-itself on Vercel.
-
-Check the deployment: `GET /api/health` returns `{"ok": true, "database": "postgres"}`
-when the database is connected.
-
----
-
 ## Security
 
 - Passwords: PBKDF2-HMAC-SHA256, 200k iterations, per-user random salt.
