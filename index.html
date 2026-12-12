@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta name="google-site-verification" content="tezUKKi5eOHBs3ww4yAXfaFb5-OqcYehNCU2DvS5UNY" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duvora — Student task manager</title>
+  <meta name="description" content="Duvora keeps assignments, exams and projects on one page, so no deadline arrives by surprise.">
+  <meta name="theme-color" content="#f2f3ee">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="/" aria-label="Duvora home">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="wordmark-text">Duvora</span>
+    </a>
+    <p id="todayLabel" class="masthead-date"></p>
+    <div class="masthead-actions">
+      <span id="userName" class="user"></span>
+      <button id="themeBtn" class="icon-btn" aria-label="Switch to dark mode">☾</button>
+      <button id="logoutBtn" class="btn quiet">Log out</button>
+      <button id="addBtn" class="btn primary">New task</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="rail">
+      <nav id="nav" aria-label="Main navigation">
+        <button data-view="dashboard" class="active">Dashboard</button>
+        <button data-view="all">All tasks</button>
+        <button data-view="today">Today</button>
+        <button data-view="upcoming">Upcoming</button>
+        <button data-view="completed">Completed</button>
+      </nav>
+      <p class="rail-note">Tasks save to your account. Log in on any device to pick them up.</p>
+    </aside>
+
+    <main class="canvas">
+      <!-- Dashboard view -->
+      <section id="dashboard">
+        <div class="page-head">
+          <h1 class="display">Ready to conquer your day?</h1>
+          <p id="motivation" class="lede"></p>
+        </div>
+
+        <div id="welcomeCard" class="welcome" hidden>
+          <div>
+            <h2>Welcome to Duvora</h2>
+            <p>Add an assignment, exam or project. Set the due date and tick it off when it is done. Your list follows your account, so it is the same on every device.</p>
+          </div>
+          <div class="welcome-actions">
+            <button id="startBtn" class="btn primary">Add your first task</button>
+            <button id="dismissWelcome" class="btn quiet">Dismiss</button>
+          </div>
+        </div>
+
+        <div class="stats" aria-label="Task summary">
+          <div class="stat"><span>Total</span><strong id="sTotal">0</strong></div>
+          <div class="stat"><span>Completed</span><strong id="sDone">0</strong></div>
+          <div class="stat"><span>Pending</span><strong id="sPending">0</strong></div>
+          <div class="stat danger"><span>Overdue</span><strong id="sOverdue">0</strong></div>
+          <div class="stat"><span>Due today</span><strong id="sToday">0</strong></div>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Overall progress</h2>
+            <strong id="pctText" class="figure">0%</strong>
+          </div>
+          <div class="bar" role="progressbar" aria-label="Task completion" aria-valuemin="0" aria-valuemax="100" id="pctBar"><i id="pctFill"></i></div>
+        </section>
+
+        <div class="grid2">
+          <section class="panel">
+            <div class="panel-head"><h2>Upcoming deadlines</h2></div>
+            <ul id="deadlines" class="plain"></ul>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>Progress by subject</h2></div>
+            <div id="subjectProgress"></div>
+          </section>
+        </div>
+
+        <div class="row end danger-zone">
+          <button id="clearBtn" class="btn quiet">Clear completed</button>
+          <button id="resetBtn" class="btn quiet danger-text">Reset all data</button>
+          <button id="deleteBtn" class="btn quiet danger-text">Delete account</button>
+        </div>
+      </section>
+
+      <!-- Task list views -->
+      <section id="tasksView" hidden>
+        <div class="page-head">
+          <h2 id="viewTitle" class="display">All tasks</h2>
+        </div>
+
+        <div class="filters">
+          <label class="grow">Search<input id="fSearch" type="search" placeholder="Title or description"></label>
+          <label>Subject<select id="fSubject"></select></label>
+          <label>Priority
+            <select id="fPriority"><option value="">All</option><option>Low</option><option>Medium</option><option>High</option></select>
+          </label>
+          <label>Status
+            <select id="fStatus"><option value="">All</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="overdue">Overdue</option></select>
+          </label>
+          <label>Sort by
+            <select id="fSort"><option value="due">Due date</option><option value="priority">Priority</option><option value="created">Newest first</option></select>
+          </label>
+        </div>
+
+        <div id="taskList" class="tasks"></div>
+
+        <div id="emptyState" class="empty" hidden>
+          <span class="empty-mark" aria-hidden="true"></span>
+          <h3 id="emptyTitle">No tasks yet</h3>
+          <p id="emptyText" class="muted">Add a task to get started.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / edit dialog -->
+  <dialog id="taskDialog" aria-labelledby="dialogTitle">
+    <form id="taskForm" novalidate>
+      <div class="dialog-head">
+        <h3 id="dialogTitle">New task</h3>
+      </div>
+      <input type="hidden" id="taskId">
+      <label>Title<input id="fTitle" maxlength="100" required></label>
+      <p id="titleError" class="error" role="alert" hidden></p>
+      <label>Description (optional)<textarea id="fDesc" rows="3" maxlength="500"></textarea></label>
+      <div class="two">
+        <label>Subject<select id="fSubjectInput"></select></label>
+        <label>Due date<input id="fDue" type="date" required></label>
+      </div>
+      <p id="dueError" class="error" role="alert" hidden></p>
+      <div class="two">
+        <label>Priority<select id="fPriorityInput"><option>Low</option><option selected>Medium</option><option>High</option></select></label>
+        <label>Type
+          <select id="fType"><option>Assignment</option><option>Homework</option><option>Exam</option><option>Project</option><option>Personal</option></select>
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="cancelBtn" class="btn quiet">Cancel</button>
+        <button type="submit" class="btn primary">Save task</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirmation dialog -->
+  <dialog id="confirmDialog" aria-labelledby="confirmText">
+    <h3 id="confirmText"></h3>
+    <div class="dialog-actions">
+      <button id="confirmNo" class="btn quiet">Cancel</button>
+      <button id="confirmYes" class="btn danger-btn">Yes, continue</button>
+    </div>
+  </dialog>
+
+  <!-- Login / sign-up screen (hidden once logged in) -->
+  <div id="authScreen" class="auth">
+    <section class="auth-story" aria-hidden="true">
+      <div class="wordmark big">
+        <span class="mark"><i></i><i></i><i></i></span>
+        <span class="wordmark-text">Duvora</span>
+      </div>
+      <p class="auth-claim">Every assignment, exam and project on one page. No deadline arrives by surprise.</p>
+      <ul class="auth-points">
+        <li>Due dates and priorities in one list</li>
+        <li>Progress for each subject</li>
+        <li>Your tasks on every device</li>
+      </ul>
+    </section>
+
+    <form id="authForm" class="auth-card" novalidate>
+      <h2 id="authTitle" class="display">Welcome back</h2>
+      <p id="authHint" class="muted">Log in to pick up where you left off.</p>
+      <label id="nameRow" hidden>Name<input id="aName" autocomplete="name" maxlength="50"></label>
+      <label id="emailRow">Email<input id="aEmail" type="email" autocomplete="email" required></label>
+      <label id="passRow"><span id="passLabel">Password</span><input id="aPass" type="password" autocomplete="current-password" required></label>
+      <button type="button" id="forgotBtn" class="link-btn">Forgot password?</button>
+      <p id="authError" class="error" role="alert" hidden></p>
+      <p id="authInfo" class="info" role="status" hidden></p>
+      <button id="authSubmit" class="btn primary wide">Log in</button>
+      <button type="button" id="authSwitch" class="btn quiet wide">New here? Create an account</button>
+    </form>
+  </div>
+
+  <!-- Delete account dialog -->
+  <dialog id="deleteDialog" aria-labelledby="deleteTitle">
+    <form id="deleteForm" novalidate>
+      <div class="dialog-head">
+        <h3 id="deleteTitle">Delete your account?</h3>
+      </div>
+      <p class="muted">This permanently deletes your account and all your tasks. It cannot be undone.</p>
+      <label>Enter your password to confirm<input id="delPass" type="password" autocomplete="current-password"></label>
+      <p id="delError" class="error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="delCancel" class="btn quiet">Cancel</button>
+        <button class="btn danger-btn">Delete my account</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>
